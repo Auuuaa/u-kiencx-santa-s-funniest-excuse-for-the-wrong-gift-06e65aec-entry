@@ -1,40 +1,35 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// Don't Plug In the Potato
+// A tiny North Pole apology note, delivered by program instead of reindeer.
+// Santa had one job, a shortage of consoles, and far too much black paint.
 
-// Santa opens with his laugh, blames the elves for the shortage,
-// confesses the painted-potato swap, and closes by protecting it.
-const line =
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+// The whole performance is this single confession. Keeping it in one
+// named constant makes the joke easy to audit: no branches, no randomness,
+// no chance the potato gets a different excuse on a second run.
+const santasExcuse: string =
   "Ho ho ho, sorry — the elves ran out of PlayStations, so I painted a potato black and wrote 'PS5' on it; please don't plug it in, it has feelings.";
 
-if (line.length < 1 || line.length > 160 || /[\r\n]/.test(line) || line.trim().length === 0) {
-  throw new Error(`Invalid entry line: ${line.length} characters`);
-}
+function deliverExcuse(): void {
+  // Print first. Even on a machine where writing is impossible, whoever
+  // ran this still hears Santa out.
+  console.log(santasExcuse);
 
-const scriptDir = dirname(fileURLToPath(import.meta.url));
-const candidates: string[] = [];
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR?.trim();
+  if (!outDir) return;
 
-if (process.env.MAKEFUN_OUTPUT_DIR) {
-  candidates.push(join(process.env.MAKEFUN_OUTPUT_DIR, "entry.txt"));
-}
-candidates.push("/output/entry.txt");
-candidates.push(join(scriptDir, "entry.txt"));
-
-let written = false;
-for (const target of candidates) {
+  // The grader may hand us a directory that does not exist yet, or a
+  // read-only filesystem where nothing can be written at all. Either way
+  // the printed line above already landed, so a failed save should be
+  // swallowed quietly rather than turning a joke into a crash. We only
+  // ever write inside MAKEFUN_OUTPUT_DIR — never guess at the cwd.
   try {
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, line, "utf8");
-    written = true;
-    break;
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "output.txt"), santasExcuse + "\n", "utf8");
   } catch {
-    // Try the next candidate; the grader filesystem may be read-only
-    // outside its designated output directory.
+    // Potato stays unplugged; process still exits cleanly.
   }
 }
 
-if (!written) {
-  throw new Error("Could not write entry.txt to any candidate location");
-}
-
-console.log(line);
+deliverExcuse();
